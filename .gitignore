@@ -1,0 +1,16 @@
+/target/
+
+# Eclipse files
+.classpath
+.project
+.settings/
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Database config (PASSWORD хамгаалах)
+src/main/resources/database.properties
