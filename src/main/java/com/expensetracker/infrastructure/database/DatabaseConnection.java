@@ -8,31 +8,77 @@ import java.util.Properties;
 public class DatabaseConnection {
 
 	private static Connection connection;
+	private static Properties properties;
 
 	private DatabaseConnection() {
+		try {
+			properties = new Properties();
+
+			InputStream input = getClass().getClassLoader().getResourceAsStream("database.properties");
+
+			if (input == null) {
+				throw new RuntimeException("database.properties not found");
+			}
+
+			properties.load(input);
+
+			Class.forName(properties.getProperty("db.driver"));
+
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
 	}
 
-	public static Connection getInstance() {
-		if (connection == null) {
-			try {
-				Properties props = new Properties();
-				InputStream input = DatabaseConnection.class.getClassLoader()
-						.getResourceAsStream("database.properties");
+	public static Connection getConnection() {
+		try {
+			if (connection == null || connection.isClosed()) {
 
-				props.load(input);
+				if (properties == null) {
+					new DatabaseConnection();
+				}
 
-				String url = props.getProperty("db.url");
-				String username = props.getProperty("db.username");
-				String password = props.getProperty("db.password");
+				connection = DriverManager.getConnection(properties.getProperty("db.url"),
+						properties.getProperty("db.user"), properties.getProperty("db.password"));
 
-				connection = DriverManager.getConnection(url, username, password);
+				System.out.println("Database connected successfully");
 
-				System.out.println("Database connected");
+				initializeDatabase(connection);
+			}
 
-			} catch (Exception e) {
-				e.printStackTrace();
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+
+		return connection;
+	}
+
+	private static void initializeDatabase(Connection conn) {
+		try {
+			String sql = """
+					CREATE TABLE IF NOT EXISTS transactions (
+					    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+					    type VARCHAR(20),
+					    amount DOUBLE,
+					    description VARCHAR(255),
+					    date DATE
+					)
+					""";
+
+			conn.createStatement().execute(sql);
+
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+
+	public static String getPersistenceMode() {
+		if (properties == null) {
+			synchronized (DatabaseConnection.class) {
+				if (properties == null) {
+					new DatabaseConnection();
+				}
 			}
 		}
-		return connection;
+		return properties.getProperty("app.persistence.mode");
 	}
 }

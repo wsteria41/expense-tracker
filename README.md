@@ -2,124 +2,120 @@
 
 ## Төслийн танилцуулга
 
-Энэхүү төсөл нь хэрэглэгчдэд орлого болон зарлагын мэдээллээ хадгалах, 
-харах, засварлах, устгах боломжийг олгох desktop суурьтай Хувийн 
-санхүүгийн бүртгэлийн систем юм.
+Энэхүү төсөл нь хэрэглэгчдэд орлого болон зарлагын мэдээллээ 
+хадгалах, харах, засварлах, устгах боломжийг олгох desktop 
+суурьтай Хувийн санхүүгийн бүртгэлийн систем юм.
 
-Төслийг Java хэл дээр хөгжүүлсэн бөгөөд MySQL өгөгдлийн сантай 
-JDBC технологи ашиглан холбогдоно.
+Төсөл нь Java 17 хэл дээр хөгжүүлэгдсэн бөгөөд H2 embedded 
+өгөгдлийн сантай JDBC технологиор холбогддог.
 
-Төслийн гол зорилго нь Clean Architecture зарчмыг бодитоор хэрэгжүүлэх 
-мөн дараах зохиомжийн үлгэрүүдийг (Design Patterns) ашиглахад оршино:
+Энэхүү төсөл нь Software Construction хичээлийн Lab 3, 4, 5 
+даалгавруудыг нэгтгэн Clean Architecture (Ports & Adapters) 
+загварын дагуу хэрэгжүүлсэн.
 
-- Singleton Pattern
-- Factory Pattern
-- DAO (Data Access Object)
-- Observer Pattern
 
----
+## Архитектурын зарчим
 
-## Системийн шаардлага
+Төсөл нь Clean Architecture / Hexagonal Architecture загварыг 
+дагаж, дараах түвшнүүдэд хуваагдсан:
 
-- Java 17 болон түүнээс дээш хувилбар
-- MySQL сервер
-- Maven
-- JDBC драйвер
+### 1. Domain Layer (Core)
 
----
+- `Transaction` – домэйн entity
+- `BalanceManager` – бизнес логик
+- `BalanceObserver` – observer interface
 
-## Архитектурын бүтэц
+Domain layer нь ямар нэгэн database, framework-ээс хараат бус.
 
-Төсөл нь Clean Architecture зарчмын дагуу дараах түвшнүүдэд хуваагдсан:
 
-### 1. Core Layer (Домэйн түвшин)
+### 2. Ports Layer
 
-- `entities` – Transaction entity
-- `ports` – ITransactionRepository интерфейс
+- `ITransactionRepository` – өгөгдөл хадгалах гэрээ (interface)
 
-Энэ түвшин нь системийн бизнес логикийг агуулдаг бөгөөд 
-өгөгдлийн сантай шууд холбогдохгүй.
+Domain болон Application layer нь зөвхөн энэ interface-ээс 
+хамааралтай.
 
-### 2. Infrastructure Layer (Өгөгдлийн сангийн түвшин)
+### 3. Application Layer (Use Case)
+
+- `SubmitTransactionService`
+- `SubmitTransactionCommand`
+- `SubmitTransactionResult`
+
+Use case нь repository-г constructor injection ашиглан авдаг.
+Infrastructure layer-ийг шууд мэдэхгүй.
+
+### 4. Infrastructure Layer (Adapters)
 
 - `DatabaseConnection` – Singleton Pattern
-- `JdbcTransactionRepository` – DAO хэрэгжилт
-
-Энэ хэсэг нь MySQL өгөгдлийн сантай JDBC ашиглан холбогдож,
-CRUD үйлдлүүдийг гүйцэтгэнэ.
-
-### 3. Config Layer
-
+- `JdbcTransactionRepository` – DAO implementation (H2)
 - `RepositoryFactory` – Factory Pattern
 
-Repository объект үүсгэх үүрэгтэй бөгөөд 
-UI layer нь Infrastructure layer-ийг шууд мэдэхгүй байх нөхцөлийг хангана.
+Энэ хэсэг нь техникийн хэрэгжилтийг гүйцэтгэнэ.
 
-### 4. UI Layer
 
-- `Main` класс
+### 5. UI Layer
+
+- `Main`
 - `ConsoleBalanceObserver`
 
-Энэ хэсэг нь хэрэглэгчийн интерфэйсийг агуулна.
-Одоогоор консолоор ажиллах бөгөөд системтэй харилцах үүрэгтэй.
+UI нь зөвхөн Application layer-ийг ашигладаг.
 
----
+
+## Ашигласан Design Patterns
+
+- Singleton Pattern (DatabaseConnection)
+- Factory Pattern (RepositoryFactory)
+- DAO Pattern (JdbcTransactionRepository)
+- Observer Pattern (BalanceManager)
+
 
 ## Өгөгдлийн сан
 
-- Database: MySQL  
-- Schema: `expense_tracker`  
-- Table: `transactions`
+Database: H2 (Embedded File Database)
 
-### Table бүтэц:
+Configuration:
+H2 нь `.mv.db` файл үүсгэж, програм унтарсны дараа 
+өгөгдлийг хадгална.
 
-- `id` – Primary Key (Auto Increment)
-- `type` – INCOME / EXPENSE
-- `amount`
-- `description`
-- `date`
+## Unit Testing (Lab 4)
 
----
+- SubmitTransactionService unit test
+- Fake repository ашигласан
+- mvn test ашиглан ажиллана
 
-## Тохиргоо
+## Build & Run
 
-Өгөгдлийн сангийн холболтын мэдээлэл:
+### Build хийх
+mvn clean package
 
-src/main/resources/database.properties файлд хадгалагдана.
+### Test ажиллуулах
+mvn test
 
-Тус файлд MySQL серверийн URL, хэрэглэгчийн нэр, нууц үг зэрэг мэдээлэл 
-агуулагдана.
 
-Аюулгүй байдлын үүднээс уг файл нь `.gitignore` дотор орсон бөгөөд 
-Git дээр commit хийгдэхгүй.
+### Main ажиллуулах
 
----
+IDE-ээс `Main` class-ийг run хийнэ.
 
-## Системийн боломжууд (CRUD)
 
-- Шинэ гүйлгээ нэмэх (Create)
-- Бүх гүйлгээг харах (Read)
-- Гүйлгээ засварлах (Update)
-- Гүйлгээ устгах (Delete)
-- Баланс автоматаар тооцоолох (Observer Pattern ашигласан)
+## Ultimate Persistence Test (Lab 5 DoD)
 
----
+1. Програмыг ажиллуулна
+2. Шинэ transaction нэмнэ
+3. Програмыг бүрэн зогсооно
+4. Дахин ажиллуулна
+5. Өмнөх transaction харагдана
 
-## Ашигласан технологи
-
-- Java 17
-- Maven
-- MySQL
-- JDBC
-- Eclipse IDE
-
----
+Энэ нь H2 embedded file-д өгөгдөл хадгалагдсаныг нотолно.
 
 ## Дүгнэлт
 
-Энэхүү төсөл нь Clean Architecture зарчмыг хэрэгжүүлсэн,
-өгөгдлийн сангийн аюулгүй холболттой, зохиомжийн үлгэрүүдийг 
-бодитоор ашигласан desktop суурьтай програм юм.
+Энэхүү төсөл нь:
 
-Архитектурын зөв зохион байгуулалт нь системийг өргөтгөх,
-засварлах болон цаашид хөгжүүлэх боломжийг сайжруулсан болно.
+- Clean Architecture
+- Dependency Inversion Principle
+- Constructor Injection
+- Unit Testing
+- H2 Database Integration
+
+зэрэг ойлголтуудыг бодитоор хэрэгжүүлсэн 
+бүрэн ажиллагаатай desktop систем юм.

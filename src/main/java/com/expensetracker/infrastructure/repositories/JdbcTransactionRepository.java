@@ -13,15 +13,14 @@ import com.expensetracker.infrastructure.database.DatabaseConnection;
 
 public class JdbcTransactionRepository implements ITransactionRepository {
 
-	private Connection connection = DatabaseConnection.getInstance();
-
 	@Override
 	public void save(Transaction transaction) {
 
-		try {
-			String sql = "INSERT INTO transactions (type, amount, description, date) VALUES (?, ?, ?, ?)";
+		String sql = "INSERT INTO transactions (type, amount, description, date) VALUES (?, ?, ?, ?)";
 
-			PreparedStatement stmt = connection.prepareStatement(sql);
+		try (Connection connection = DatabaseConnection.getConnection();
+				PreparedStatement stmt = connection.prepareStatement(sql)) {
+
 			stmt.setString(1, transaction.getType());
 			stmt.setDouble(2, transaction.getAmount());
 			stmt.setString(3, transaction.getDescription());
@@ -41,17 +40,14 @@ public class JdbcTransactionRepository implements ITransactionRepository {
 
 		List<Transaction> list = new ArrayList<>();
 
-		try {
-			String sql = "SELECT * FROM transactions";
+		String sql = "SELECT * FROM transactions";
 
-			PreparedStatement stmt = connection.prepareStatement(sql);
-			ResultSet rs = stmt.executeQuery();
+		try (Connection connection = DatabaseConnection.getConnection();
+				PreparedStatement stmt = connection.prepareStatement(sql);
+				ResultSet rs = stmt.executeQuery()) {
 
 			while (rs.next()) {
-				Transaction t = new Transaction(rs.getInt("id"), rs.getString("type"), rs.getDouble("amount"),
-						rs.getString("description"), rs.getDate("date").toLocalDate());
-
-				list.add(t);
+				list.add(mapRow(rs));
 			}
 
 		} catch (Exception e) {
@@ -64,16 +60,17 @@ public class JdbcTransactionRepository implements ITransactionRepository {
 	@Override
 	public Transaction findById(int id) {
 
-		try {
-			String sql = "SELECT * FROM transactions WHERE id = ?";
-			PreparedStatement stmt = connection.prepareStatement(sql);
+		String sql = "SELECT * FROM transactions WHERE id = ?";
+
+		try (Connection connection = DatabaseConnection.getConnection();
+				PreparedStatement stmt = connection.prepareStatement(sql)) {
+
 			stmt.setInt(1, id);
 
-			ResultSet rs = stmt.executeQuery();
-
-			if (rs.next()) {
-				return new Transaction(rs.getInt("id"), rs.getString("type"), rs.getDouble("amount"),
-						rs.getString("description"), rs.getDate("date").toLocalDate());
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (rs.next()) {
+					return mapRow(rs);
+				}
 			}
 
 		} catch (Exception e) {
@@ -86,9 +83,10 @@ public class JdbcTransactionRepository implements ITransactionRepository {
 	@Override
 	public void update(Transaction transaction) {
 
-		try {
-			String sql = "UPDATE transactions SET type=?, amount=?, description=?, date=? WHERE id=?";
-			PreparedStatement stmt = connection.prepareStatement(sql);
+		String sql = "UPDATE transactions SET type=?, amount=?, description=?, date=? WHERE id=?";
+
+		try (Connection connection = DatabaseConnection.getConnection();
+				PreparedStatement stmt = connection.prepareStatement(sql)) {
 
 			stmt.setString(1, transaction.getType());
 			stmt.setDouble(2, transaction.getAmount());
@@ -108,12 +106,12 @@ public class JdbcTransactionRepository implements ITransactionRepository {
 	@Override
 	public void delete(int id) {
 
-		try {
-			String sql = "DELETE FROM transactions WHERE id=?";
-			PreparedStatement stmt = connection.prepareStatement(sql);
+		String sql = "DELETE FROM transactions WHERE id = ?";
+
+		try (Connection connection = DatabaseConnection.getConnection();
+				PreparedStatement stmt = connection.prepareStatement(sql)) {
 
 			stmt.setInt(1, id);
-
 			stmt.executeUpdate();
 
 			System.out.println("Transaction deleted");
@@ -123,4 +121,8 @@ public class JdbcTransactionRepository implements ITransactionRepository {
 		}
 	}
 
+	private Transaction mapRow(ResultSet rs) throws Exception {
+		return new Transaction(rs.getInt("id"), rs.getString("type"), rs.getDouble("amount"),
+				rs.getString("description"), rs.getDate("date").toLocalDate());
+	}
 }

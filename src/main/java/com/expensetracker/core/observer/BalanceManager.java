@@ -12,9 +12,13 @@ public class BalanceManager {
 		observers.add(observer);
 	}
 
+	public void removeObserver(BalanceObserver observer) {
+		observers.remove(observer);
+	}
+
 	public void addTransaction(double amount, String type) {
 
-		if (type.equals("EXPENSE")) {
+		if ("EXPENSE".equals(type)) {
 			balance -= amount;
 		} else {
 			balance += amount;
@@ -27,5 +31,9 @@ public class BalanceManager {
 		for (BalanceObserver observer : observers) {
 			observer.update(balance);
 		}
+	}
+
+	public double getBalance() {
+		return balance;
 	}
 }

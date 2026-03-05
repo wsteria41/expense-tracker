@@ -1,11 +1,10 @@
 package com.expensetracker.ui;
 
 import java.time.LocalDate;
-import java.util.List;
 
+import com.expensetracker.app.SubmitTransactionCommand;
+import com.expensetracker.app.SubmitTransactionService;
 import com.expensetracker.config.RepositoryFactory;
-import com.expensetracker.core.entities.Transaction;
-import com.expensetracker.core.observer.BalanceManager;
 import com.expensetracker.core.ports.ITransactionRepository;
 
 public class Main {
@@ -14,22 +13,10 @@ public class Main {
 
 		ITransactionRepository repo = RepositoryFactory.createTransactionRepository();
 
-		Transaction t = new Transaction("EXPENSE", 20000, "Dinner", LocalDate.now());
+		SubmitTransactionService service = new SubmitTransactionService(repo);
 
-		repo.save(t);
+		SubmitTransactionCommand command = new SubmitTransactionCommand("EXPENSE", 15000, "Lunch", LocalDate.now());
 
-		List<Transaction> transactions = repo.findAll();
-
-		for (Transaction tr : transactions) {
-			System.out
-					.println(tr.getId() + " | " + tr.getType() + " | " + tr.getAmount() + " | " + tr.getDescription());
-		}
-
-		BalanceManager manager = new BalanceManager();
-		manager.addObserver(new ConsoleBalanceObserver());
-
-		manager.addTransaction(2000, "EXPENSE");
-		manager.addTransaction(5000, "INCOME");
-
+		service.execute(command);
 	}
 }
